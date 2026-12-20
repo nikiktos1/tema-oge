@@ -1,195 +1,281 @@
 'use client'
 
-import React, { useState } from 'react'
-import Navbar from '@/components/Navbar'
-import { useApp } from '@/context/AppContext'
-import { Trophy, Flame, Award, CheckCircle2, TrendingUp, AlertCircle, Edit3, Sparkles } from 'lucide-react'
+import { startTransition, useEffect, useState } from 'react'
 import Link from 'next/link'
+import {
+  AlertCircle,
+  Award,
+  Bookmark,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Edit3,
+  Flame,
+  Sparkles,
+  Target,
+  TrendingUp,
+} from 'lucide-react'
+import { useApp } from '@/context/AppContext'
+import ActivityWidget from '@/components/ActivityWidget'
+import ProgressChart from '@/components/ProgressChart'
+import {
+  localDateKey,
+  progressSeries,
+  topicStats,
+  weakTopics,
+} from '@/lib/analytics'
+import { cn } from '@/lib/utils'
 
 export default function DashboardPageContent() {
-  const { profile, solutions, topics, updateProfileName } = useApp()
-  const [isEditing, setIsEditing] = useState(false)
-  const [newName, setNewName] = useState(profile?.name || '')
+  const { profile, solutions, topics, bookmarks, updateProfileName, isOnline } = useApp()
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(profile.name)
+  const [todayKey, setTodayKey] = useState<string | null>(null)
 
-  const allTopics = topics
-  const totalTasksCount = allTopics.reduce((acc, t) => acc + t.tasks.length, 0)
-  const solvedTasksCount = Object.values(solutions).filter(s => s.isCorrect).length
-  const progressPercent = totalTasksCount > 0 ? Math.round((solvedTasksCount / totalTasksCount) * 100) : 0
+  // Текущая дата читается после монтирования, чтобы страницу можно было
+  // прайм-рендерить с детерминированным HTML (Next.js Cache Components).
+  useEffect(() => {
+    startTransition(() => setTodayKey(localDateKey()))
+  }, [])
 
-  const handleSaveName = () => {
-    if (newName.trim()) {
-      updateProfileName(newName.trim())
-      setIsEditing(false)
+  const stats = topicStats(topics, solutions)
+  const totalTasks = topics.reduce((sum, topic) => sum + topic.tasks.length, 0)
+  const solvedTasks = stats.reduce((sum, stat) => sum + stat.solvedTasks, 0)
+  const overallPercent = totalTasks > 0 ? Math.round((solvedTasks / totalTasks) * 100) : 0
+  const weak = weakTopics(topics, solutions)
+  const chart = todayKey ? progressSeries(solutions, todayKey) : []
+  const bookmarkedTasks = Object.keys(bookmarks)
+    .map((taskId) => {
+      for (const topic of topics) {
+        const task = topic.tasks.find((item) => item.id === taskId)
+        if (task) return { task, topic }
+      }
+      return null
+    })
+    .filter((item): item is { task: (typeof topics)[number]['tasks'][number]; topic: (typeof topics)[number] } => item !== null)
+
+  const recommended = weak
+    .flatMap((stat) => stat.topic.tasks.filter((task) => !solutions[task.id]?.isCorrect))
+    .slice(0, 5)
+
+  const saveName = () => {
+    if (name.trim()) {
+      void updateProfileName(name.trim())
+      setEditing(false)
     }
   }
 
-  const displayName = profile?.name || 'Гость'
-  const displayAvatar = profile?.avatar || '🎓'
-  const displayXp = profile?.xp ?? 0
-  const displayStreak = profile?.streakCount ?? 1
-  const displayLevel = profile?.level ?? 1
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <Navbar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-300">
-        {/* Profile Header Card */}
-        <div className="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 rounded-3xl p-8 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center space-x-5">
-            <div className="w-20 h-20 rounded-3xl bg-white/20 backdrop-blur-md flex items-center justify-center text-4xl shadow-lg border border-white/30">
-              {displayAvatar}
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center space-x-3">
-                {isEditing ? (
-                  <div className="flex items-center space-x-2">
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-7 text-white shadow-xl sm:p-9">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-20 w-20 items-center justify-center rounded-3xl border border-white/30 bg-white/20 text-4xl backdrop-blur">
+                {profile.avatar}
+              </span>
+              <div>
+                {editing ? (
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
-                      type="text"
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl bg-white text-slate-900 font-bold text-lg focus:outline-none"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      className="rounded-xl px-3 py-1.5 text-lg font-black text-slate-900 focus:outline-none"
+                      aria-label="Имя ученика"
                     />
                     <button
-                      onClick={handleSaveName}
-                      className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl text-sm transition-colors shadow-md"
+                      type="button"
+                      onClick={saveName}
+                      className="rounded-xl bg-emerald-500 px-4 py-1.5 text-sm font-black hover:bg-emerald-600"
                     >
                       Сохранить
                     </button>
                   </div>
                 ) : (
-                  <>
-                    <h1 className="text-3xl font-black tracking-tight">{displayName}</h1>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-3xl font-black tracking-tight">{profile.name}</h1>
                     <button
-                      onClick={() => setIsEditing(true)}
-                      className="p-1.5 bg-white/20 hover:bg-white/30 rounded-xl transition-colors"
+                      type="button"
+                      onClick={() => setEditing(true)}
+                      className="rounded-xl bg-white/20 p-2 hover:bg-white/30"
                       title="Изменить имя"
                     >
-                      <Edit3 className="w-4 h-4 text-white" />
+                      <Edit3 className="h-4 w-4" />
                     </button>
-                  </>
-                )}
-              </div>
-              <p className="text-indigo-100 text-sm font-semibold flex items-center space-x-1.5">
-                <Sparkles className="w-4 h-4 text-amber-300" />
-                <span>Реальные данные из базы Supabase • Уровень {displayLevel} подготовки к ОГЭ</span>
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/"
-            className="px-6 py-3 bg-white text-indigo-700 font-black rounded-2xl shadow-lg hover:bg-indigo-50 transition-colors"
-          >
-            Вернуться к каталогу тем
-          </Link>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/85 shadow-sm flex items-center space-x-4">
-            <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center font-bold text-xl border border-amber-200/80">
-              <Flame className="w-7 h-7 fill-amber-500 text-amber-500" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-extrabold uppercase tracking-wider">Стрик занятий</p>
-              <h3 className="text-2xl font-black text-slate-900">{displayStreak} дня подряд</h3>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/85 shadow-sm flex items-center space-x-4">
-            <div className="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center font-bold text-xl border border-indigo-200/80">
-              <Award className="w-7 h-7 text-indigo-600" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-extrabold uppercase tracking-wider">Опыт (XP)</p>
-              <h3 className="text-2xl font-black text-slate-900">{displayXp} XP</h3>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/85 shadow-sm flex items-center space-x-4">
-            <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center font-bold text-xl border border-emerald-200/80">
-              <CheckCircle2 className="w-7 h-7 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-extrabold uppercase tracking-wider">Решено задач</p>
-              <h3 className="text-2xl font-black text-slate-900">{solvedTasksCount} / {totalTasksCount}</h3>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/85 shadow-sm flex items-center space-x-4">
-            <div className="w-14 h-14 bg-violet-50 text-violet-600 rounded-2xl flex items-center justify-center font-bold text-xl border border-violet-200/80">
-              <Trophy className="w-7 h-7 text-violet-600" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-extrabold uppercase tracking-wider">Уровень ученика</p>
-              <h3 className="text-2xl font-black text-slate-900">Уровень {displayLevel}</h3>
-            </div>
-          </div>
-        </div>
-
-        {/* Progress Overview & Analytics */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200/85 p-8 shadow-sm space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-black text-slate-900 flex items-center space-x-2">
-                <TrendingUp className="w-6 h-6 text-indigo-600" />
-                <span>Успеваемость по темам ОГЭ</span>
-              </h3>
-              <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
-                Общий прогресс: {progressPercent}%
-              </span>
-            </div>
-
-            <div className="space-y-5">
-              {allTopics.map(topic => {
-                const solved = topic.tasks.filter(t => solutions[t.id]?.isCorrect).length
-                const total = topic.tasks.length
-                const pct = total > 0 ? Math.round((solved / total) * 100) : 0
-
-                return (
-                  <div key={topic.id} className="space-y-2 bg-slate-50/70 p-4 rounded-2xl border border-slate-100">
-                    <div className="flex justify-between items-center text-sm font-bold">
-                      <span className="text-slate-900">№{topic.taskNumber}. {topic.title}</span>
-                      <span className="text-indigo-600 font-black">{solved}/{total} ({pct}%)</span>
-                    </div>
-                    <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
-                      <div className="bg-gradient-to-r from-indigo-500 to-violet-600 h-3 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
-                    </div>
                   </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl border border-slate-200/85 p-8 shadow-sm space-y-6 flex flex-col justify-between">
-            <div className="space-y-4">
-              <h3 className="text-xl font-black text-slate-900 flex items-center space-x-2">
-                <AlertCircle className="w-6 h-6 text-amber-500" />
-                <span>База данных Supabase</span>
-              </h3>
-              <p className="text-slate-600 text-sm leading-relaxed font-medium">
-                Все ваши решения, правильные ответы и набранные очки опыта привязаны к вашему реальному аккаунту в Supabase.
-              </p>
-              <div className="p-5 bg-indigo-50 rounded-2xl border border-indigo-200 text-indigo-900 text-sm font-bold space-y-2 shadow-sm">
-                <p>🔒 Синхронизация активна</p>
-                <p className="text-xs font-semibold leading-relaxed">
-                  Войдите под своей учетной записью через кнопку в шапке сайта, чтобы ваши результаты сохранялись в облаке с любого устройства!
+                )}
+                <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-indigo-100">
+                  <Sparkles className="h-4 w-4 text-amber-300" />
+                  Уровень {profile.level} подготовки к ОГЭ
                 </p>
               </div>
             </div>
+          </div>
+          <ActivityWidget editableGoal className="w-full lg:max-w-sm" />
+        </div>
+      </section>
 
-            <div className="pt-6 border-t border-slate-100">
-              <Link
-                href="/"
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center space-x-2 text-center"
-              >
-                <span>Перейти к тренировкам</span>
-              </Link>
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { icon: Flame, label: 'Стрик занятий', value: `${profile.streakCount} дн.`, color: 'text-amber-600', bg: 'bg-amber-50' },
+          { icon: Award, label: 'Опыт (XP)', value: `${profile.xp} XP`, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+          { icon: CheckCircle2, label: 'Решено задач', value: `${solvedTasks} / ${totalTasks}`, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { icon: Target, label: 'Общий прогресс', value: `${overallPercent}%`, color: 'text-violet-600', bg: 'bg-violet-50' },
+        ].map((item) => (
+          <div key={item.label} className="flex items-center gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <span className={cn('flex h-14 w-14 items-center justify-center rounded-2xl', item.bg, item.color)}>
+              <item.icon className="h-7 w-7" />
+            </span>
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">{item.label}</p>
+              <p className="mt-1 text-2xl font-black text-slate-900">{item.value}</p>
             </div>
           </div>
+        ))}
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-xl font-black text-slate-900">
+              <TrendingUp className="h-6 w-6 text-indigo-600" /> Успеваемость по темам ОГЭ
+            </h2>
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-black text-indigo-600">
+              {overallPercent}% пройдено
+            </span>
+          </div>
+
+          <ProgressChart points={chart} />
+
+          <div className="space-y-3">
+            {stats.map((stat) => (
+              <div key={stat.topic.id} className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <Link
+                    href={`/topic/${stat.topic.id}`}
+                    className="font-bold text-slate-900 hover:text-indigo-600"
+                  >
+                    №{stat.topic.taskNumber}. {stat.topic.title}
+                  </Link>
+                  <span className="shrink-0 font-black text-indigo-600">
+                    {stat.solvedTasks}/{stat.topic.tasks.length}
+                    {stat.attempts > 0 && ` · ${stat.accuracy}%`}
+                  </span>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-600 transition-all duration-500"
+                    style={{ width: `${Math.min(100, stat.accuracy)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </main>
-    </div>
+
+        <div className="space-y-6">
+          <div className="rounded-3xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm sm:p-7">
+            <h2 className="flex items-center gap-2 text-lg font-black text-amber-950">
+              <AlertCircle className="h-5 w-5 text-amber-600" /> Требует повторения
+            </h2>
+            {weak.length === 0 ? (
+              <p className="mt-3 text-sm leading-relaxed text-amber-900/80">
+                Пока нет тем с точностью ниже 60%. Решите несколько задач — здесь появится
+                персональная подборка слабых мест.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {weak.map((stat) => (
+                  <Link
+                    key={stat.topic.id}
+                    href={`/topic/${stat.topic.id}`}
+                    className="block rounded-2xl border border-amber-200 bg-white p-4 transition-colors hover:border-amber-400"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-bold text-slate-900">
+                        №{stat.topic.taskNumber}. {stat.topic.title}
+                      </p>
+                      <span className="shrink-0 rounded-lg bg-rose-50 px-2 py-1 text-xs font-black text-rose-600">
+                        {stat.accuracy}%
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-semibold text-slate-500">
+                      {stat.correct} верных из {stat.attempts} попыток
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+            <h2 className="flex items-center gap-2 text-lg font-black text-slate-900">
+              <Bookmark className="h-5 w-5 text-indigo-600" /> Закладки
+            </h2>
+            {bookmarkedTasks.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">
+                Сохраняйте задачи кнопкой с закладкой в тренажёре — они появятся здесь.
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-2">
+                {bookmarkedTasks.slice(0, 6).map(({ task, topic }) => (
+                  <li key={task.id}>
+                    <Link
+                      href={`/topic/${topic.id}`}
+                      className="block rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 hover:bg-indigo-50"
+                    >
+                      №{topic.taskNumber}: {task.questionText.slice(0, 90)}…
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+            <h2 className="flex items-center gap-2 text-lg font-black text-slate-900">
+              {isOnline ? <Cloud className="h-5 w-5 text-emerald-600" /> : <CloudOff className="h-5 w-5 text-slate-400" />}
+              {isOnline ? 'Данные в Supabase' : 'Демо-режим'}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-500">
+              {isOnline
+                ? 'Решения, XP и дневная норма синхронизируются с вашим аккаунтом.'
+                : 'Войдите через шапку сайта, чтобы сохранять прогресс в облаке. Сейчас данные хранятся в этом браузере.'}
+            </p>
+            {!isOnline && (
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="mt-4 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white hover:bg-indigo-700"
+              >
+                Войти в аккаунт
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {recommended.length > 0 && (
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="text-lg font-black text-slate-900">Рекомендуем повторить</h2>
+          <p className="mt-1 text-sm text-slate-500">Задачи из тем с точностью ниже 60%.</p>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {recommended.map((task) => {
+              const topic = topics.find((item) => item.id === task.topicId)
+              return (
+                <Link
+                  key={task.id}
+                  href={`/topic/${task.topicId}`}
+                  className="rounded-2xl border border-slate-200 p-4 text-sm font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50"
+                >
+                  <span className="text-xs font-black text-indigo-600">№{topic?.taskNumber} · </span>
+                  {task.questionText.slice(0, 100)}…
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      )}
+    </main>
   )
 }

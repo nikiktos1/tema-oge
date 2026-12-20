@@ -1,243 +1,133 @@
 'use client'
 
-import React, { useState, Suspense } from 'react'
-import { useParams } from 'next/navigation'
-import { useApp, AppProvider } from '@/context/AppContext'
-import Navbar from '@/components/Navbar'
+import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, BookOpen, Lightbulb, CheckCircle2, XCircle, Sparkles, Send } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  ClipboardList,
+  Timer,
+} from 'lucide-react'
+import { useApp } from '@/context/AppContext'
+import TheoryPanel from '@/components/TheoryPanel'
+import PracticeArena from '@/components/PracticeArena'
+import { cn } from '@/lib/utils'
 
-function TopicContent() {
-  const params = useParams()
-  const topicId = params.topicId as string
-  const { solutions, saveSolution, topics } = useApp()
-
-  const topic = topics.find(t => t.id === topicId)
-
-  // Вкладки внутри темы: 'theory' или 'practice'
-  const [activeTab, setActiveTab] = useState<'theory' | 'practice'>('theory')
-  const [userAnswers, setUserAnswers] = useState<Record<string, string>>({})
-  const [activeHints, setActiveHints] = useState<Record<string, number>>({})
+export default function TopicPage({ topicId }: { topicId: string }) {
+  const { topics, bookmarks, toggleBookmark } = useApp()
+  const [tab, setTab] = useState<'theory' | 'practice'>('theory')
+  const topic = topics.find((item) => item.id === topicId)
 
   if (!topic) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center space-y-4">
-            <h2 className="text-2xl font-bold text-slate-800">Тема не найдена</h2>
-            <Link href="/" className="px-5 py-2.5 bg-indigo-600 text-white font-bold rounded-xl shadow-md inline-block">Вернуться на главную</Link>
-          </div>
-        </div>
-      </div>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12 text-center">
+        <h1 className="text-2xl font-black text-slate-900">Тема не найдена</h1>
+        <p className="mt-2 text-slate-500">Возможно, ссылка устарела или тема ещё не добавлена.</p>
+        <Link
+          href="/"
+          className="mt-6 inline-block rounded-xl bg-indigo-600 px-5 py-3 text-sm font-black text-white"
+        >
+          Вернуться к каталогу
+        </Link>
+      </main>
     )
   }
 
-  const handleAnswerChange = (taskId: string, val: string) => {
-    setUserAnswers(prev => ({ ...prev, [taskId]: val }))
-  }
-
-  const handleSubmit = (taskId: string, correctAnswer: string) => {
-    const ans = userAnswers[taskId]?.trim() || ''
-    const isCorrect = ans.toLowerCase() === correctAnswer.toLowerCase()
-    saveSolution(taskId, ans, isCorrect)
-  }
-
-  const revealHint = (taskId: string, maxHints: number) => {
-    setActiveHints(prev => {
-      const current = prev[taskId] || 0
-      if (current < maxHints) {
-        return { ...prev, [taskId]: current + 1 }
-      }
-      return prev
-    })
-  }
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <Navbar />
+    <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 transition-colors hover:text-indigo-600"
+      >
+        <ArrowLeft className="h-4 w-4" /> Каталог тем
+      </Link>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-300">
-        <Link href="/" className="inline-flex items-center space-x-2 text-sm font-bold text-slate-600 hover:text-indigo-600 transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          <span>Назад к каталогу тем</span>
-        </Link>
-
-        {/* Topic Header Card */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <span className="px-4 py-1.5 bg-indigo-50 text-indigo-700 font-black text-xs rounded-full border border-indigo-100">
-              Тип заданий ФИПИ ОГЭ №{topic.taskNumber}
+      <header className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-3">
+            <span className="inline-block rounded-full border border-indigo-100 bg-indigo-50 px-3.5 py-1 text-xs font-black text-indigo-700">
+              Тип заданий КИМ ОГЭ №{topic.taskNumber}
             </span>
+            <h1 className="max-w-2xl text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+              {topic.title}
+            </h1>
+            <p className="text-sm font-semibold text-slate-500">
+              {topic.tasks.length} заданий · теория, подсказки и мгновенная проверка
+            </p>
           </div>
-
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            {topic.title}
-          </h1>
-
-          {/* 2 разделов: ТЕОРИЯ и ПРАКТИКА */}
-          <div className="flex rounded-2xl bg-slate-100 p-1.5 max-w-sm">
+          <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => setActiveTab('theory')}
-              className={`flex-1 py-3 px-6 rounded-xl font-extrabold text-sm transition-all flex items-center justify-center space-x-2 ${
-                activeTab === 'theory'
-                  ? 'bg-white text-indigo-600 shadow-md'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              type="button"
+              onClick={() => void toggleBookmark(topic.tasks[0]?.id ?? topic.id)}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-black transition-colors',
+                topic.tasks.some((task) => bookmarks[task.id])
+                  ? 'border-amber-200 bg-amber-50 text-amber-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+              )}
             >
-              <span>📚 Теория</span>
+              <Bookmark className={cn('h-4 w-4', topic.tasks.some((task) => bookmarks[task.id]) && 'fill-current')} />
+              В закладки
             </button>
-            <button
-              onClick={() => setActiveTab('practice')}
-              className={`flex-1 py-3 px-6 rounded-xl font-extrabold text-sm transition-all flex items-center justify-center space-x-2 ${
-                activeTab === 'practice'
-                  ? 'bg-white text-indigo-600 shadow-md'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+            <Link
+              href="/exam"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white hover:bg-slate-800"
             >
-              <span>✍️ Практика (ФИПИ)</span>
-            </button>
+              <Timer className="h-4 w-4" /> Пробный вариант
+            </Link>
           </div>
         </div>
 
-        {/* SECTION 1: THEORY */}
-        {activeTab === 'theory' && (
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm space-y-6 animate-in fade-in duration-300">
-            <div className="flex items-center space-x-2 text-indigo-900 font-black text-xl">
-              <Sparkles className="w-6 h-6 text-indigo-600" />
-              <span>Официальный теоретический справочник ОГЭ</span>
-            </div>
-            <div className="text-slate-700 whitespace-pre-line leading-relaxed text-base bg-slate-50/80 p-6 rounded-2xl border border-slate-200/60 shadow-inner font-medium">
-              {topic.theoryMarkdown}
-            </div>
-            <div className="pt-4 flex justify-end">
-              <button
-                onClick={() => setActiveTab('practice')}
-                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-2xl shadow-lg shadow-indigo-200 transition-all flex items-center space-x-2"
-              >
-                <span>Перейти к практическим заданиям →</span>
-              </button>
-            </div>
+        <div className="mt-6 flex max-w-md rounded-2xl bg-slate-100 p-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('theory')}
+            className={cn(
+              'flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-black transition-all',
+              tab === 'theory' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+            )}
+          >
+            <BookOpen className="h-4 w-4" /> Теория
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('practice')}
+            className={cn(
+              'flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-black transition-all',
+              tab === 'practice' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+            )}
+          >
+            <ClipboardList className="h-4 w-4" /> Практика
+          </button>
+        </div>
+      </header>
+
+      {tab === 'theory' ? (
+        <div className="space-y-5">
+          <TheoryPanel topic={topic} />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setTab('practice')}
+              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3.5 text-sm font-black text-white shadow-lg shadow-indigo-200 transition-colors hover:bg-indigo-700"
+            >
+              Перейти к практике <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
-        )}
-
-        {/* SECTION 2: PRACTICE */}
-        {activeTab === 'practice' && (
-          <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-black text-slate-900 flex items-center space-x-2">
-                <span>✍️ Практические задания с сайта ФИПИ</span>
-              </h2>
-              <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-full border border-slate-200">
-                Всего заданий: {topic.tasks.length}
-              </span>
-            </div>
-
-            {topic.tasks.map((task, index) => {
-              const solutionData = solutions[task.id]
-              const hintCount = activeHints[task.id] || 0
-              const currentAnswer = userAnswers[task.id] ?? ''
-
-              return (
-                <div key={task.id} className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm space-y-6">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <span className="font-extrabold text-slate-700 text-sm">Задание #{index + 1} (ФИПИ)</span>
-                    <span className={`text-xs font-extrabold px-3 py-1 rounded-full ${
-                      task.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                      task.difficulty === 'medium' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
-                      'bg-rose-50 text-rose-700 border border-rose-200'
-                    }`}>
-                      {task.difficulty === 'easy' ? 'Базовый уровень' : task.difficulty === 'medium' ? 'Средний уровень' : 'Сложный уровень'}
-                    </span>
-                  </div>
-
-                  <div className="text-slate-900 font-bold text-lg sm:text-xl leading-relaxed whitespace-pre-line">
-                    {task.questionText}
-                  </div>
-
-                  {/* Input & Check */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-3 sm:space-y-0 sm:space-x-3">
-                    <input
-                      type="text"
-                      placeholder="Введите ответ..."
-                      value={currentAnswer}
-                      onChange={(e) => handleAnswerChange(task.id, e.target.value)}
-                      disabled={solutionData?.isCorrect}
-                      className="flex-1 px-5 py-3.5 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-slate-900 text-lg shadow-inner disabled:bg-slate-100"
-                    />
-                    <button
-                      onClick={() => handleSubmit(task.id, task.correctAnswer)}
-                      disabled={solutionData?.isCorrect}
-                      className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-emerald-600 text-white font-extrabold rounded-2xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center space-x-2"
-                    >
-                      <span>{solutionData?.isCorrect ? 'Решено ✓' : 'Проверить'}</span>
-                      <Send className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Result feedback */}
-                  {solutionData && (
-                    <div className={`p-5 rounded-2xl flex items-start space-x-3 animate-in fade-in ${
-                      solutionData.isCorrect ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-900'
-                    }`}>
-                      {solutionData.isCorrect ? (
-                        <>
-                          <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
-                          <div className="space-y-1">
-                            <p className="font-black text-lg">Верно! 🎉 Вы заработали +25 XP</p>
-                            <p className="text-sm font-semibold opacity-90">Разбор решения: {task.solutionText}</p>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="w-6 h-6 text-rose-600 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="font-black text-lg">Неверный ответ</p>
-                            <p className="text-sm font-semibold opacity-90">Попробуйте проанализировать ошибку или воспользуйтесь подсказкой.</p>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Hints section */}
-                  <div className="space-y-3 pt-2 border-t border-slate-100">
-                    <div className="flex items-center justify-between">
-                      <button
-                        onClick={() => revealHint(task.id, task.hints.length)}
-                        className="inline-flex items-center space-x-2 text-xs font-black text-indigo-600 hover:text-indigo-800 transition-colors bg-indigo-50 px-4 py-2 rounded-xl"
-                      >
-                        <Lightbulb className="w-4 h-4 text-amber-500 fill-amber-500" />
-                        <span>{hintCount === 0 ? '💡 Взять подсказку' : `Подсказка (${hintCount}/${task.hints.length})`}</span>
-                      </button>
-                    </div>
-
-                    {hintCount > 0 && (
-                      <div className="space-y-2 animate-in fade-in">
-                        {task.hints.slice(0, hintCount).map((hint, hIdx) => (
-                          <div key={hIdx} className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 text-amber-900 text-sm font-semibold">
-                            💡 <b>Подсказка {hIdx + 1}:</b> {hint}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-black text-slate-900">Практические задания</h2>
+            <p className="text-xs font-semibold text-slate-500">
+              Ответ проверяется сразу · теория открывается в панели справа
+            </p>
           </div>
-        )}
-      </main>
-    </div>
-  )
-}
-
-export default function TopicPage() {
-  return (
-    <AppProvider>
-      <Suspense fallback={<div className="p-12 text-center font-bold text-lg">Загрузка тренажера ОГЭ...</div>}>
-        <TopicContent />
-      </Suspense>
-    </AppProvider>
+          <PracticeArena topic={topic} />
+        </div>
+      )}
+    </main>
   )
 }

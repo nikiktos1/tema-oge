@@ -1,6 +1,8 @@
-import { Topic } from '@/types'
+import type { Subject, SubjectData } from '@/types'
+import { TOPIC_CONTENT, TASK_ENRICHMENT } from '@/lib/topic-content'
 
-export const SUBJECTS_DATA: Record<'physics' | 'math', { title: string; description: string; icon: string; topics: Topic[] }> = {
+/** Исходный каталог КИМ: номера заданий и условия задач. */
+const BASE_SUBJECTS_DATA: Record<Subject, SubjectData> = {
   math: {
     title: 'Математика ОГЭ (По номерам КИМ)',
     description: 'Официальные номера экзаменационных заданий ОГЭ по математике без дубликатов',
@@ -375,4 +377,22 @@ export const SUBJECTS_DATA: Record<'physics' | 'math', { title: string; descript
       }
     ]
   }
+}
+
+function enrichSubject(subject: SubjectData): SubjectData {
+  return {
+    ...subject,
+    topics: subject.topics.map((topic) => ({
+      ...topic,
+      theoryMarkdown: TOPIC_CONTENT[topic.id]?.theoryMarkdown ?? topic.theoryMarkdown,
+      workedExample: TOPIC_CONTENT[topic.id]?.workedExample,
+      tasks: topic.tasks.map((task) => ({ ...task, ...TASK_ENRICHMENT[task.id] })),
+    })),
+  }
+}
+
+/** Каталог с полной теорией, разборами и шпаргалками к задачам. */
+export const SUBJECTS_DATA: Record<Subject, SubjectData> = {
+  math: enrichSubject(BASE_SUBJECTS_DATA.math),
+  physics: enrichSubject(BASE_SUBJECTS_DATA.physics),
 }

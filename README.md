@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ОГЭ Плюс
 
-## Getting Started
+Бесплатная веб-платформа подготовки к ОГЭ: теория в один клик из карточки задачи,
+пошаговые подсказки, мгновенная проверка ответа, пробные варианты с таймером,
+стрики/XP и аналитика слабых мест.
 
-First, run the development server:
+> Сейчас в каталоге есть математика и физика по номерам КИМ. Данные хранятся в
+> Supabase; без настроенного Supabase приложение работает в демо-режиме на
+> статичном каталоге и локальном хранилище браузера.
+
+## Что реализовано
+
+- **Главная:** баннер с «Начать подготовку», каталог номеров заданий, виджет
+  стрика, XP, уровня и дневной нормы.
+- **Теория:** Markdown + LaTeX, шпаргалки и разборы прототипов по шагам для
+  каждой темы (данные в `lib/topic-content.ts`).
+- **Практика:** панель теории/формулы в shadcn-стиле (Radix Dialog/Sheet)
+  прямо из задачи, последовательные подсказки → полное решение, живая
+  подсветка ответа (зелёный/красный), закладки.
+- **Пробный вариант:** `/exam` — таймер, 10 задач, баллы по сложности и
+  перевод в отметку ОГЭ, разбор после завершения.
+- **Кабинет:** `/dashboard` — профиль, график прогресса, успеваемость по
+  темам, «Требует повторения» (точность < 60%), закладки, синхронизация.
+- **База:** 5 таблиц (`users`, `topics`, `tasks`, `user_solutions`,
+  `bookmarks`), RLS, триггер профиля и функция `submit_solution` для
+  атомарного начисления XP/стрика.
+
+## Стек
+
+Next.js 16 (App Router, TypeScript), React 19, Tailwind CSS 4,
+компоненты Dialog/Sheet в стиле shadcn/ui на Radix UI, Supabase
+(PostgreSQL, Auth, RLS), Vercel.
+
+**Об аутентификации.** В ТЗ указан NextAuth.js; здесь вход реализован через
+нативный Supabase Auth (Email + Google OAuth), потому что только токены
+Supabase позволяют корректно применять RLS-политики при записи решений из
+браузера. NextAuth можно добавить позже, если появятся `AUTH_SECRET` и
+Google OAuth credentials — тогда сессию NextAuth следует связывать с
+токеном Supabase.
+
+## Запуск
 
 ```bash
+npm ci
+cp .env.example .env.local   # заполните реальными значениями
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Настройка Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Создайте проект Supabase.
+2. Включите Google provider в **Authentication → Providers** (для входа через
+   Google; Email включён по умолчанию).
+3. Выполните `supabase_schema.sql` в **SQL Editor** — он создаст таблицы,
+   RLS-политики, триггер и функцию `submit_solution`. Скрипт идемпотентен.
+4. Заполните каталог: `npm run db:seed` (нужен `SUPABASE_SERVICE_ROLE_KEY`).
+5. Добавьте `NEXT_PUBLIC_SUPABASE_URL` и `NEXT_PUBLIC_SUPABASE_ANON_KEY` в
+   Vercel для деплоя.
 
-## Learn More
+> Старый `supabase_schema_auth.sql` больше не используется — он удалял таблицы
+> и создавал несогласованную схему `profiles`.
 
-To learn more about Next.js, take a look at the following resources:
+## Полезные команды
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run dev       # разработка
+npm run lint      # ESLint
+npm run build     # production-сборка
+npm run db:seed   # загрузка тем и задач в Supabase
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Структура
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/                 страницы: главная, тема, /exam, /dashboard
+components/          UI: практика, теория, экзамен, дашборд, ui/*
+context/AppContext   состояние пользователя, решений, XP и закладок
+lib/data.ts          каталог КИМ; lib/topic-content.ts — теория и разборы
+lib/analytics.ts     стрики, дневная норма, слабые темы, шкала ОГЭ
+supabase_schema.sql  единая схема БД с RLS
+scripts/seed.ts      загрузка каталога в Supabase
+```

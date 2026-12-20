@@ -1,13 +1,10 @@
-'use client'
-
-import React from 'react'
+import type { Metadata } from 'next'
 import DashboardPageContent from '@/components/DashboardPageContent'
-import { AppProvider } from '@/context/AppContext'
+
+export const metadata: Metadata = {
+  title: 'Личный кабинет — ОГЭ Плюс',
+}
 
 export default function DashboardPage() {
-  return (
-    <AppProvider>
-      <DashboardPageContent />
-    </AppProvider>
-  )
+  return <DashboardPageContent />
 }
