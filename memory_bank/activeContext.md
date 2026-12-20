@@ -2,11 +2,13 @@
 
 ## Текущий фокус
 
-**2026-12-19 — создан Memory Bank проекта.** Зафиксировано состояние большого незакоммиченного обновления поверх базового коммита `0754e479921df95eeb99d1d503212087fde1538a` (2026-12-16). Ветка `main`, remote `origin` → `https://github.com/nikiktos1/tema-oge`.
+**2026-12-20 — изменения закоммичены и запушены.** Коммит `f29bb0b4efefc85022227eb84b1877d41e0482bd` («feat: OGE Plus - theory, practice, exam, dashboard and Supabase») в ветке `main`, запушен в `origin/main` (`0754e47..f29bb0b`). Рабочее дерево чистое. Remote `origin` исправлен на `git@github.com:nikiktos1/tema-oge.git`: предыдущий `lucasteamalt12321/tema-oge` не существует, пуш через него завершился `Repository not found`.
 
-Рабочее дерево: **36 позиций** в `git status --short` (20 `M`, 15 `??`, 1 `D`), включая этот Memory Bank. `npm run lint` (eslint 10) — **чисто**. Тестового раннера, CI и деплоя пока нет.
+**2026-12-19 — создан Memory Bank проекта.** Зафиксировано состояние большого незакоммиченного обновления поверх базового коммита `0754e479921df95eeb99d1d503212087fde1538a` (2026-12-16).
 
-## Что сделано в текущем обновлении (локально, не закоммичено)
+`npm run lint` (eslint 10) — **чисто**. Тестового раннера, CI и деплоя пока нет.
+
+## Что вошло в коммит `f29bb0b`
 
 - **Новый интерфейс и структура.** `app/layout.tsx`, `app/page.tsx`, `app/dashboard/page.tsx`, `app/topic/[topicId]/page.tsx` переписаны; добавлен `app/exam/page.tsx`; удалён старый `components/TopicPageContent.tsx`.
 - **Новые компоненты:** `ActivityWidget`, `ExamMode`, `MarkdownContent`, `PracticeArena`, `ProgressChart`, `TheoryDialog`, `TheoryPanel`, `ui/dialog`, `ui/sheet`.
@@ -35,11 +37,12 @@
 - `.env.local` существует и содержит только перечисленные переменные `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; файл игнорируется git. Значения в Memory Bank не сохраняются; `.env.example` содержит лишь заглушки.
 - `supabase_schema_auth.sql` больше не используется — использовать только `supabase_schema.sql`.
 - При отсутствии Supabase-переменных или БД приложение обязано работать в демо-режиме на локальных данных, не падая.
-- Коммит/пуш/деплой/применение схемы к удалённому Supabase **не выполнялись** — требуется отдельное разрешение владельца.
+- Коммит и пуш **выполнены** (`f29bb0b`); деплой и применение схемы к удалённому Supabase по-прежнему не выполнялись — требуется отдельное разрешение владельца.
 
 ## Проверки
 
 - `npm run lint` (eslint) — **чисто**, 2026-12-19.
+- `git push -u origin main` — **успешно**, 2026-12-20 (`0754e47..f29bb0b`).
 - `npm run build` и живой UI-смоук в этой сессии — **не выполнялись**.
 - Тесты — **отсутствуют** (нет `test`-скрипта и тестовых зависимостей).
 - CI — **отсутствует** (`.github/` нет).
@@ -50,10 +53,11 @@
 2. Проверить вручную `/`, `/topic/math-kim-6`, `/exam`, `/dashboard` в демо-режиме.
 3. Применять `supabase_schema.sql` к целевому проекту Supabase только после явного разрешения; затем `npm run db:seed`.
 4. Проверить вход/регистрацию и Google OAuth на живом проекте, синхронизацию XP/решений/закладок.
-5. Добавить базовый test runner и CI (если понадобится), затем закоммитить изменения отдельным коммитом.
+5. Добавить базовый test runner и CI (если понадобится), затем закоммитить и запушить изменения отдельным коммитом.
 6. Обновить `progress.md` и `projectbrief.md` после каждого значимого шага; в `progress.md` сохранять `last_checked_commit`.
 
 ## История быстрых пометок
 
 - 2026-12-16 — базовый коммит `0754e47`: «Initial commit of OGE Plus platform with secure environment variables and KIM structure».
 - 2026-12-19 — текущий незакоммиченный слой: theory/exam/dashboard/analytics + Supabase-схема + Memory Bank.
+- 2026-12-20 — коммит `f29bb0b` и пуш в `origin/main`; remote исправлен на SSH `nikiktos1/tema-oge`.

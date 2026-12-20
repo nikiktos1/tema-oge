@@ -6,7 +6,9 @@
 
 Рабочее название продукта — **ОГЭ Плюс**; имя пакета в `package.json` — `tea2_project`.
 
-> **Обновление 2026-12-19:** создан этот Memory Bank по образцу `GAL/memory_bank` и глобального `~/memory_bank`. Проект находится в состоянии большого незакоммиченного обновления: `HEAD` — `0754e479921df95eeb99d1d503212087fde1538a` (2026-12-16, «Initial commit of OGE Plus platform with secure environment variables and KIM structure»), поверх него — 36 позиций в `git status --short` (20 `M`, 15 `??`, 1 `D`; включая этот Memory Bank). `npm run lint` (eslint 10) проходит чисто. Тесты и CI в проекте пока отсутствуют; деплой и применение Supabase-схемы к удалённой БД не подтверждены.
+> **Обновление 2026-12-19:** создан этот Memory Bank по образцу `GAL/memory_bank` и глобального `~/memory_bank`. Проект находился в состоянии большого незакоммиченного обновления: `HEAD` — `0754e479921df95eeb99d1d503212087fde1538a` (2026-12-16, «Initial commit of OGE Plus platform with secure environment variables and KIM structure»), поверх него — 36 позиций в `git status --short` (20 `M`, 15 `??`, 1 `D`; включая этот Memory Bank). `npm run lint` (eslint 10) проходит чисто. Тесты и CI в проекте пока отсутствуют; деплой и применение Supabase-схемы к удалённой БД не подтверждены.
+
+> **Обновление 2026-12-20:** все изменения закоммичены и запушены: `f29bb0b4efefc85022227eb84b1877d41e0482bd` («feat: OGE Plus - theory, practice, exam, dashboard and Supabase»), 43 файла. `git status` чистый, `origin/main` совпадает с локальным `main`. Remote `origin` исправлен на `git@github.com:nikiktos1/tema-oge.git` — ранее указанный `lucasteamalt12321/tema-oge` не существует (пуш → `Repository not found`). `npm run build`, живой UI, тесты, CI, деплой и применение Supabase-схемы к удалённой БД по-прежнему не выполнялись.
 
 ## Рамки текущей версии (2026-12-19)
 
@@ -103,5 +105,5 @@
 
 - D1: Memory Bank создан 2026-12-19; файлы — в `memory_bank/`.
 - D2: `supabase_schema.sql` — единственная актуальная схема; `supabase_schema_auth.sql` устарел.
-- D4: числа tem/tasks подтверждены по `lib/data.ts` — 10 математических и 10 физических тем, по одной задаче в каждой.
-- D11: код работает локально и проходит `npm run lint`; коммит, пуш, деплой, применение схемы к реальному Supabase и живые проверки ещё не выполнялись.
+- D4: числа тем/задач подтверждены по `lib/data.ts` — 10 математических и 10 физических тем, по одной задаче в каждой.
+- D11: коммит и пуш выполнены (`f29bb0b`, 43 файла); остались `npm run build`, живые проверки, применение схемы к реальному Supabase и деплой.

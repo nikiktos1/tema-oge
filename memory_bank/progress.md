@@ -2,7 +2,9 @@
 
 ## Общий прогресс
 
-**2026-12-19 — создан Memory Bank по образцу GAL и глобального `~/memory_bank`.** Добавлены `projectbrief.md`, `productContext.md`, `activeContext.md`, `progress.md`, `systemPatterns.md`, `techContext.md` и `INDEX.md`. Зафиксировано текущее состояние: `HEAD` — `0754e479921df95eeb99d1d503212087fde1538a`, ветка `main`, 36 позиций в `git status --short` (20 `M`, 15 `??`, 1 `D`, включая Memory Bank), `npm run lint` чисто. Тесты, CI, деплой и применение Supabase-схемы к удалённой БД не выполнялись. Deliverables: D1 `completed`; D11 остаётся `in_progress`; процент **97%**.
+**2026-12-20 — коммит и пуш в `origin/main`.** Все 43 файла закоммичены как `f29bb0b4efefc85022227eb84b1877d41e0482bd` («feat: OGE Plus - theory, practice, exam, dashboard and Supabase»). `git status` чистый, `origin/main` = локальному `main`. Remote `origin` исправлен на `git@github.com:nikiktos1/tema-oge.git` (предыдущий `lucasteamalt12321/tema-oge` не существует). Deliverables: D1–D10 `completed`, D11 остаётся `in_progress` — остались `npm run build`, живые проверки, применение Supabase-схемы и деплой; процент **97%**.
+
+**2026-12-19 — создан Memory Bank по образцу GAL и глобального `~/memory_bank`.** Добавлены `projectbrief.md`, `productContext.md`, `activeContext.md`, `progress.md`, `systemPatterns.md`, `techContext.md` и `INDEX.md`. Зафиксировано состояние: `HEAD` — `0754e479921df95eeb99d1d503212087fde1538a`, ветка `main`, 36 позиций в `git status --short` (20 `M`, 15 `??`, 1 `D`, включая Memory Bank), `npm run lint` чисто. Тесты, CI, деплой и применение Supabase-схемы к удалённой БД не выполнялись. Deliverables: D1 `completed`; D11 остаётся `in_progress`; процент **97%**.
 
 **2026-12-19 (до создания Memory Bank) — зафиксирован большой незакоммиченный слой функциональности.** Реализованы/обновлены:
 
@@ -40,10 +42,10 @@
 
 ## Контрольные точки
 
-- `last_checked_commit`: `0754e479921df95eeb99d1d503212087fde1538a` (2026-12-16).
-- Последняя проверка: `npm run lint` — чисто (2026-12-19).
+- `last_checked_commit`: `f29bb0b4efefc85022227eb84b1877d41e0482bd` (2026-12-20, запушен в `origin/main`).
+- Последние проверки: `npm run lint` — чисто (2026-12-19); `git push -u origin main` — успешно (2026-12-20).
 - Не проверено: `npm run build`, живой UI, Supabase, OAuth, деплой.
-- Состояние рабочего дерева на 2026-12-19: 36 позиций изменены/добавлены/удалены (20 `M`, 15 `??`, 1 `D`, включая Memory Bank); коммит не создан.
+- Состояние рабочего дерева на 2026-12-20: чистое; `origin/main` совпадает с локальным `main`. На 2026-12-19 было 36 позиций (20 `M`, 15 `??`, 1 `D`).
 
 ## Что делать при продолжении
 
